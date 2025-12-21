@@ -1,10 +1,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "data/list.h"
 
 
+clock_t t1;
 typedef struct {
 	size_t * affected;
 	size_t n_affected;
@@ -127,6 +129,7 @@ size_t solve_joltage(const size_t levels_count, const size_t * target, const siz
 	// end if there are no more ops to test
 	if (num_ops == 0 ) {
 		if (sum_joltage == 0) {
+			if (!t1) t1 = clock();
 			return 0;
 		} else {
 			return budget;
@@ -210,9 +213,12 @@ void day10part2(char* filename){
 	machine * m;
 	size_t i;
 
-	size_t skip_to = 0;
+	//size_t skip_to = 0;
 	LIST_FOR_EACH(m, input) {
-		if (loop.i < skip_to) {
+		clock_t t0 = clock();
+		t1 = 0;
+		if (loop.i == 73 || loop.i == 6) continue;
+		/*if (loop.i < skip_to) {
 			loop.i = skip_to;
 			m = input->data[loop.i];
 		}//*/
@@ -223,8 +229,10 @@ void day10part2(char* filename){
 		qsort(m->s_ops, m->op_count, sizeof(op), (int (*) (const void *, const void *)) cmp_op);
 		sum_joltage /= m->s_ops[m->op_count - 1].n_affected;
 		m_res = solve_joltage(m->num_l, m->target_joltage, m->op_count, m->s_ops, sum_joltage + 1);
-		printf("m_res[%lu]: %lu\n", loop.i, m_res);
 		res += m_res;
+		clock_t t2 = clock();
+		printf("%3.3f:%3.3f\t", ((double)(t1 - t0)) / CLOCKS_PER_SEC, ((double)(t2 - t0)) / CLOCKS_PER_SEC);
+		printf("m_res[%lu]: %lu\n", loop.i, m_res);
 	}
 
 	list_free_all(input);

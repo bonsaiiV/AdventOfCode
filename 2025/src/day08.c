@@ -166,6 +166,7 @@ void day08part2(char* filename){
 			res = s->x * t->x;
 		}
 	}
+	printf("e_i: %lu\n", e_i);
 	list_free(input);
 	printf("result: %ld\n", res);
 }
