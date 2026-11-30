@@ -3,7 +3,7 @@
 #include <string.h>
 #include <time.h>
 
-#include "data/list.h"
+#include "lib/list.h"
 
 
 clock_t t1;

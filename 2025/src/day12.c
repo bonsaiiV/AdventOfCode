@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "data/list.h"
+#include "lib/list.h"
 
 typedef struct {
 	int occupied [3][3];

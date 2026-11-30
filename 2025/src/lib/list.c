@@ -21,6 +21,12 @@ list * create_list(void) {
 	return create_list_with_cap(5);
 }
 
+int list_get(list *l, size_t i, void **ret) {
+	if (i >= l->size) return 0;
+	*ret = l->data[i];
+	return 1;
+}
+
 void list_push(list * l, void * e) {
 	resize_list(l);
 	l->data[l->size++] = e;
