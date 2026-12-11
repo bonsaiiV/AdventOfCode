@@ -12,14 +12,14 @@ fun dirToPos(dir: Direction): Position {
 }
 
 
-class Position(val x: Int, val y: Int) {
+data class Position(val x: Int, val y: Int) {
 	operator fun plus(b: Position): Position {
 		return Position(x + b.x, y + b.y)
 	}
 	operator fun plus(b: Direction): Position {
 		return this + dirToPos(b)
 	}
-	override fun toString(): String {
+	/*override fun toString(): String {
 		return "($x, $y)"
 	}
 	override fun equals(other: Any?): Boolean {
@@ -27,7 +27,7 @@ class Position(val x: Int, val y: Int) {
 	}
 	override fun hashCode(): Int {
 		return Pair(x, y).hashCode()
-	}
+	}*/
 }
 
 fun find_positions(grid: List<List<Char>>, sym: Char): Set<Position> {
@@ -74,7 +74,7 @@ class Board(val grid: List<List<Char>>) {
 		return true
 	}
 	fun find_closest_shelter_broadcast(s: Set<Position>): Int {
-		val finishedPos = mutableSetOf<String>()
+		val finishedPos = mutableSetOf<Set<Position>>()
 		var nextFront = mutableSetOf(s)
 		var dist = 0
 		while (true) {
@@ -86,7 +86,7 @@ class Board(val grid: List<List<Char>>) {
 			nextFront = mutableSetOf<Set<Position>>()
 			dist++
 			for (pos in curFront) {
-				finishedPos.add(pos.toString())
+				finishedPos.add(pos)
 				for (dir in Direction.entries) {
 					val next_pos = mutableSetOf<Position>()
 					for (robot in pos) {
@@ -100,7 +100,7 @@ class Board(val grid: List<List<Char>>) {
 						println("finished")
 						return dist
 					}
-					if (finishedPos.contains(next_pos.toString())) {
+					if (finishedPos.contains(next_pos)) {
 						continue
 					}
 					nextFront.add(next_pos.toSet())
@@ -109,7 +109,7 @@ class Board(val grid: List<List<Char>>) {
 		}
 	}
 	fun find_closest_shelter(s: Position): Int {
-		val finishedPos = mutableSetOf<String>()
+		val finishedPos = mutableSetOf<Position>()
 		var nextFront = mutableSetOf(s)
 		var dist = 0
 		while (true) {
@@ -121,7 +121,7 @@ class Board(val grid: List<List<Char>>) {
 			nextFront = mutableSetOf<Position>()
 			dist++
 			for (pos in curFront) {
-				finishedPos.add(pos.toString())
+				finishedPos.add(pos)
 				for (dir in Direction.entries) {
 					val next_pos = pos + dir
 					if (this[next_pos] == 'S') {
@@ -130,7 +130,7 @@ class Board(val grid: List<List<Char>>) {
 					if (this[next_pos] == '#') {
 						continue
 					}
-					if (finishedPos.contains(next_pos.toString())) {
+					if (finishedPos.contains(next_pos)) {
 						continue
 					}
 					nextFront.add(next_pos)
@@ -160,7 +160,7 @@ fun main(args: Array<String>) {
 			sum += board.find_closest_shelter(robot)
 		}
 		res1 *= sum.toLong()
-		res2 *= board.find_closest_shelter_broadcast(board.robots)
+		// res2 *= board.find_closest_shelter_broadcast(board.robots)
 	}
 	println(res1)
 	println(res2)
