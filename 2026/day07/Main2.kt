@@ -5,29 +5,54 @@ fun rotate_rel_instruction(s: List<String>): String {
 	return "${4} is ${-delta_s[0].toInt()},${-delta_s[1].toInt()} from ${s[0]}"
 }
 
+data class Koefficient(val e: Int, val d: Int) {
+	operator fun times(b: Koefficient): Koefficient {
+		return Koefficient(e * b.e, d * b.d)
+	}
+}
+
+data class instruction{} (
+	val left_side
+)
+
 fun find_location2(name: String, instructions: MutableSet<String>, known_locations: MutableMap<String, Pair<Int, Int>>): Pair<Int, Int> {
 	val var_to_inst = mutableMapOf<String, String>()
 	var vars = mutableMapOf<String, Int>()
 	for (inst in instructions) {
 		val s = inst.split(' ')
 		if (s[2] == "at") {
+			val s_pos = s[3].split(",")
+			val location = Pair(s_pos[0].toInt(), s_pos[1].toInt())
+			known_locations.put(s[0], location)
+			//instructions.remove(i)
 			vars.put(s[0], vars.getOrDefault(s[0], 0)+1)
 		} else if (s[2] == "between") {
+			var_to_inst.put(s[0], inst)
+			var_to_inst.put(s[3], inst)
+			var_to_inst.put(s[5], inst)
 			vars.put(s[0], vars.getOrDefault(s[0], 0)+1)
 			vars.put(s[3], vars.getOrDefault(s[3], 0)+1)
 			vars.put(s[5], vars.getOrDefault(s[5], 0)+1)
 		} else {
+			var_to_inst.put(s[0], inst)
+			var_to_inst.put(s[4], inst)
 			vars.put(s[0], vars.getOrDefault(s[0], 0)+1)
 			vars.put(s[4], vars.getOrDefault(s[4], 0)+1)
+		}
+	}
+	for ((variable, count) in vars) {
+		if (count != 2 ) {
+			continue
 		}
 	}
 
 	var location = Pair(0, 0)
 	var do_exit = false
 	var n_known = 0
+	var prev_n_known = n_known
 	while (!known_locations.contains(name)) {
 		do {
-			val prev_n_known = n_known
+			prev_n_known = n_known
 			n_known = known_locations.size
 			val curInstructions = instructions.toSet()
 			for (i in curInstructions) {
@@ -273,17 +298,29 @@ fun find_location_sage(name: String, instructions: MutableSet<String>) {
 		if (s[2] == "at") {
 			val s_pos = s[3].split(',')
 			println("${s[0]}_1 == ${s_pos[0]},")
-			println("${s[0]}_2 == ${s_pos[0]},")
 		} else if (s[2] == "between") {
 			println("2 * ${s[0]}_1 == ${s[3]}_1 + ${s[5]}_1,")
-			println("2 * ${s[0]}_2 == ${s[3]}_2 + ${s[5]}_2,")
 		} else {
 			val s_pos = s[2].split(',')
 			println("${s[0]}_1 == ${s[4]}_1 ${s_pos[0]},")
+		}
+	}
+	println("], ${name}_1))")
+
+	println("print(solve([")
+	for (inst in instructions) {
+		val s = inst.split(' ')
+		if (s[2] == "at") {
+			val s_pos = s[3].split(',')
+			println("${s[0]}_2 == ${s_pos[0]},")
+		} else if (s[2] == "between") {
+			println("2 * ${s[0]}_2 == ${s[3]}_2 + ${s[5]}_2,")
+		} else {
+			val s_pos = s[2].split(',')
 			println("${s[0]}_2 == ${s[4]}_2 ${s_pos[1]},")
 		}
 	}
-	println("], ${name}_1, ${name}_2))")
+	println("], ${name}_2))")
 }
 
 fun main(args: Array<String>) {
@@ -296,7 +333,7 @@ fun main(args: Array<String>) {
 	}
 	var known_locations = mutableMapOf<String, Pair<Int, Int>>()
 	//println(find_location("SHOVEL", instructions, known_locations))
-	//find_location_sage("X", allInstructions)
-	shorten_input("X", allInstructions)
-	println(find_location2("X", allInstructions, known_locations))
+	shorten_input("SHOVEL", allInstructions)
+	find_location_sage("SHOVEL", allInstructions)
+	//println(find_location2("X", allInstructions, known_locations))
 }

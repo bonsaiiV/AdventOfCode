@@ -4,6 +4,7 @@ class Instruction(line: String) {
 	val summand = if (acc_factor == 1) s[4].toLong() else s[2].toLong()
 	val run_always = s.size == 5
 	val greater = if (run_always || s[7] == ">") 1L else -1L
+	val i_split_offset = (greater + 1L) / 2L
 	val cmp_to: Long = if (run_always) 0L else s[8].toLong()
 
 	override fun toString(): String {
@@ -38,169 +39,115 @@ class Instruction(line: String) {
 		return acc_factor * current_acc + summand
 	}
 
-	fun apply(current_acc: CountResult): CountResult {
-		if (!check_condition(current_acc.value)) {
-			return current_acc
+	fun apply(range: Interval): List<Interval> {
+		println(range)
+		if (check_condition(range.lower) == check_condition(range.upper)) {
+			if (check_condition(range.lower)) {
+				val ret = listOf(range * acc_factor + summand)
+				println("ret: $ret")
+				return ret
+			} else {
+				val ret = listOf(range)
+				println("ret: $ret")
+				return ret
+			}
+		} else {
+			println("$cmp_to, $greater, [${range.lower}, ${range.upper}]")
+			return this.apply(Interval(range.lower, cmp_to - 1 + i_split_offset)) + this.apply(Interval(cmp_to + i_split_offset, range.upper))
 		}
-		return current_acc * acc_factor + summand
-	}
-
-	fun reverse(acc: Long): Set<Long> {
-		val ret = mutableSetOf<Long>()
-		if (!check_condition(acc)) {
-			ret += acc
-		}
-		val prev = acc_factor * (acc - summand)
-		if (check_condition(prev)) {
-			ret += prev
-		}
-		return ret
 	}
 }
 
-data class Interval(val lower: Long, val upper: Long, val count: Long) {
+data class Interval(val lower: Long, val upper: Long) {
+	val l_unbounded = lower == Long.MIN_VALUE + 1
+	val r_unbounded = upper == Long.MAX_VALUE - 1
 
-	constructor(acc: Long): this(acc, acc, 1) {}
-	constructor(): this(0, 0, 0) {}
-	constructor(interval: Interval): this(interval.lower, interval.upper, interval.count) {}
+	constructor(): this(Long.MIN_VALUE + 1, Long.MAX_VALUE - 1) {}
+	constructor(interval: Interval): this(interval.lower, interval.upper) {}
 
 	operator fun plus(b: Interval): Interval {
-		if (b.count == 0L) {
-			return Interval(this)
-		}
-		if (count == 0L) {
-			return Interval(b)
-		}
 		val ret_lower = kotlin.math.min(lower, b.lower)
 		val ret_upper = kotlin.math.max(upper, b.upper)
-		val ret_count = count + b.count
-		return Interval(ret_lower, ret_upper, ret_count)
+		return Interval(ret_lower, ret_upper)
 	}
 
-	fun contains(b: CountResult): Boolean {
-		return (b.cmp(lower) != b.cmp(upper))
+	fun contains(b: Long): Boolean {
+		return (b >= lower && b <= upper)
 	}
 
 	operator fun plus(b: Long): Interval {
-		return Interval(lower + b, upper + b, count)
+		val new_lower = if (l_unbounded) lower else lower + b
+		val new_upper = if (r_unbounded) upper else upper + b
+		return Interval(new_lower, new_upper)
 	}
 
 	operator fun minus(b: Long): Interval {
-		return Interval(lower - b, upper - b, count)
+		val new_lower = if (l_unbounded) lower else lower - b
+		val new_upper = if (r_unbounded) upper else upper - b
+		return Interval(new_lower, new_upper)
 	}
 
 	operator fun times(b: Long): Interval {
-		if (b >= 0L) {
-			return Interval(lower * b, upper * b, count)
+		if (b == 0L) {
+			return Interval(0L, 0L)
+		} else if (b > 0L) {
+			val new_lower = if(l_unbounded) lower else lower * b
+			val new_upper = if(r_unbounded) upper else upper * b
+			return Interval(new_lower, new_upper)
 		} else {
-			return Interval(upper * b, lower * b, count)
+			val new_lower = if(r_unbounded) upper else upper * b
+			val new_upper = if(l_unbounded) lower else lower * b
+			return Interval(new_upper, new_lower)
 		}
 	}
 
 	operator fun times(b: Int): Interval {
-		if (b >= 0) {
-			return Interval(lower * b, upper * b, count)
+		if (b == 0) {
+			return Interval(0L, 0L)
+		} else if (b > 0) {
+			val new_lower = if(l_unbounded) lower else lower * b
+			val new_upper = if(r_unbounded) upper else upper * b
+			return Interval(new_lower, new_upper)
 		} else {
-			return Interval(upper * b, lower * b, count)
+			val new_lower = if(r_unbounded) Long.MIN_VALUE + 1 else upper * b
+			val new_upper = if(l_unbounded) Long.MAX_VALUE - 1 else lower * b
+			return Interval(new_lower, new_upper)
 		}
 	}
 }
-
-fun count_starts(instructions: List<Instruction>, i: Int, acc: Long): Long {
-	if (i < 0) {
-		return 1
-	}
-	var ret = 0L
-	for (prev in instructions[i].reverse(acc)) {
-		ret +=count_starts(instructions, i -1, prev)
-	}
-	return ret
-}
-
-data class CountResult(val success: Boolean, val value: Long, val factor: Long) {
-	constructor(value: Long): this(true, value, 1) {}
-
-	operator fun plus(b: CountResult): CountResult {
-		if (!success) {
-			return CountResult(false, value, factor)
-		}
-		if (!b.success) {
-			return CountResult(false, b.value, b.factor)
-		}
-		return CountResult(value + b.value)
-	}
-
-	fun cmp(b: Long): Boolean {
-		return b * factor > value * factor
-	}
-
-	operator fun plus(b: Long): CountResult {
-		return CountResult(success, value + b, factor)
-	}
-
-	operator fun minus(b: Long): CountResult {
-		return CountResult(success, value - b, factor)
-	}
-
-	operator fun times(b: Long): CountResult {
-		return CountResult(success, value * b, factor)
-	}
-
-	operator fun times(b: Int): CountResult {
-		return CountResult(success, value * b, factor)
-	}
-}
-
-fun count_starts_interval(instructions: List<Instruction>, i: Int,  range: Interval): CountResult {
-	//println(range)
-	if (i < 0) {
-		return CountResult(range.count)
-	}
-	val inst = instructions[i]
-	var all = Interval()
-	val cmp_sym = if (inst.greater == 1L) '>' else '<'
-	//println("\t${cmp_sym}${inst.cmp_to}")
-	if (inst.check_condition(range.lower) != inst.check_condition(range.upper)) {
-		return CountResult(false, inst.cmp_to, inst.greater)
-	}
-	if (!inst.check_condition(range.lower)) {
-		all += range
-	}
-	val prev = (range - inst.summand) * inst.acc_factor
-	if (inst.check_condition(prev.lower) != inst.check_condition(prev.upper)) {
-		return CountResult(false, inst.apply(inst.cmp_to), inst.greater)
-	}
-	if (inst.check_condition(prev.lower)) {
-		all += prev
-	}
-	if (all.count == 0L) {
-		return CountResult(0)
-	}
-	val res = count_starts_interval(instructions, i-1, all)
-	if (res.success) {
-		return res
-	}
-
-	if (prev.contains(res)) {
-		return inst.apply(res)
-	}
-	if (range.contains(res)) {
-		return res
-	}
-	return count_starts_interval(instructions, i-1, range) + count_starts_interval(instructions, i-1, prev)
-}
-
 
 fun main(args: Array<String>) {
-	var res = 2026L
+	var res1 = 2026L
 	val instructions = mutableListOf<Instruction>()
 	java.io.File(args[0]).forEachLine { l ->
 		val inst = Instruction(l)
 		instructions += inst
-		res = inst.apply(res)
+		res1 = inst.apply(res1)
 	}
-	println(res)
-	var range = Interval(2026L)
-	println(count_starts_interval(instructions, instructions.size - 1, range))
-	println(count_starts(instructions, instructions.size - 1, 2026L))
+	println(res1)
+	var ranges = mutableMapOf(Interval() to 1L)
+	for (inst in instructions) {
+		val cur_ranges = ranges.toMap()
+		ranges = mutableMapOf<Interval, Long>()
+		for ((range, count) in cur_ranges) {
+			println("$range, $count")
+			for (new_range in inst.apply(range)) {
+				var total_count = count
+				if (ranges.contains(new_range)) {
+					total_count += ranges.getValue(new_range)
+				}
+				ranges.put(new_range, total_count)
+			}
+		}
+		println("")
+	}
+	var res2 = 0L
+	for ((range, count) in ranges) {
+		println(range)
+		if (range.contains(2026L)) {
+			res2 += count
+		}
+	}
+	println(res2)
+
 }
